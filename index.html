@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lucky draw</title>
+  <link rel="icon" href="2.png" type="image/png" />
+  <style>
+    :root {
+      --ink: #2f211b;
+      --cream: #fff7e8;
+      --gold: #f6c65b;
+      --gold-deep: #b86b2c;
+      --glass: rgba(255, 250, 235, 0.78);
+      --glass-dark: rgba(53, 30, 20, 0.82);
+      --shadow: 0 18px 45px rgba(55, 31, 18, 0.32);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: var(--ink);
+      font-family: Georgia, 'Times New Roman', serif;
+      background-color: #b9d889;
+      background-image: url('5.png');
+      background-position: center center;
+      background-size: cover;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+      transition: background-image 0.45s ease, background-color 0.45s ease;
+    }
+
+    body[data-theme='gray-night'] {
+      background-color: #071b43;
+      background-image: url('theme-gray-night-no-wheel.png');
+    }
+
+    body[data-theme='gray-greenhouse'] {
+      background-color: #b8a574;
+      background-image: url('theme-gray-greenhouse-no-wheel.png');
+    }
+
+    body[data-theme='gray-garden'] {
+      background-color: #b9d889;
+      background-image: url('theme-gray-garden-no-wheel.png');
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(115deg, rgba(255, 248, 222, 0.22), rgba(43, 27, 18, 0.12));
+      z-index: -1;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+      padding: clamp(18px, 3vw, 38px);
+    }
+
+    .control-card {
+      position: absolute;
+      left: clamp(22px, 4.2vw, 60px);
+      bottom: clamp(22px, 6.2vh, 56px);
+      width: min(295px, 30vw);
+      padding: 18px 18px 16px;
+      border: 1px solid rgba(255,255,255,0.78);
+      border-radius: 19px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.68), rgba(255,248,226,0.48));
+      backdrop-filter: blur(20px) saturate(1.22);
+      box-shadow: 0 18px 44px rgba(39, 28, 20, 0.22), inset 0 1px 0 rgba(255,255,255,0.82), inset 0 -1px 0 rgba(108,76,49,0.12);
+      transition: transform 0.35s cubic-bezier(.2,.8,.2,1), box-shadow 0.35s ease, background 0.35s ease;
+      animation: riseIn 0.7s ease both;
+    }
+
+    .control-card:hover {
+      transform: translateY(-5px);
+      background: linear-gradient(145deg, rgba(255,255,255,0.78), rgba(255,248,226,0.58));
+      box-shadow: 0 24px 54px rgba(39, 28, 20, 0.28), inset 0 1px 0 rgba(255,255,255,0.92), inset 0 -1px 0 rgba(108,76,49,0.12);
+    }
+
+    .control-heading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      color: #6a8d98;
+      font: 700 0.7rem Arial, sans-serif;
+      letter-spacing: 0.1em;
+    }
+
+    .control-heading strong { font-size: 0.62rem; letter-spacing: 0.14em; }
+
+    .theme-picker {
+      display: grid;
+      gap: 7px;
+      margin: 0 0 13px;
+      padding: 9px 10px 10px;
+      border: 1px solid rgba(255,255,255,0.5);
+      border-radius: 13px;
+      background: rgba(255,255,255,0.22);
+    }
+
+    .theme-picker-label {
+      color: #55737c;
+      font: 700 0.62rem Arial, sans-serif;
+      letter-spacing: 0.11em;
+    }
+
+    .theme-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .theme-option {
+      min-width: 0;
+      padding: 7px 4px;
+      border: 1px solid rgba(255,255,255,0.5);
+      border-radius: 10px;
+      color: #4b3b31;
+      background: rgba(255,255,255,0.48);
+      font: 700 0.6rem/1.1 Arial, sans-serif;
+      white-space: nowrap;
+    }
+
+    .theme-option::after { content: none; }
+    .theme-option:hover:not(:disabled) { transform: translateY(-2px); }
+    .theme-option.active {
+      color: #fffaf0;
+      border-color: rgba(255,255,255,0.95);
+      background: linear-gradient(135deg, #244f49, #316c66);
+      box-shadow: 0 5px 12px rgba(43,82,72,0.25), inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+
+    .fish-badge {
+      display: grid;
+      width: 22px;
+      height: 22px;
+      margin-left: auto;
+      place-items: center;
+      border-radius: 50%;
+      color: #4cabb8;
+      background: #e5f4f0;
+      font-size: 0.8rem;
+    }
+
+    .eyebrow {
+      margin: 0 0 7px;
+      color: var(--gold-deep);
+      font: 700 0.76rem/1.2 Arial, sans-serif;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: #40271d;
+      font-size: clamp(1.7rem, 4vw, 2.35rem);
+      line-height: 1;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.7);
+    }
+
+    .subtitle {
+      margin: 10px 0 20px;
+      color: #6b4b37;
+      font: 0.94rem/1.45 Arial, sans-serif;
+    }
+
+    .setup-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .input-group { display: grid; gap: 6px; }
+
+    label {
+      color: #6b4b37;
+      font: 700 0.72rem/1 Arial, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    input[type='number'] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid rgba(116, 73, 40, 0.25);
+      border-radius: 12px;
+      outline: none;
+      color: var(--ink);
+      background: rgba(255,255,255,0.72);
+      font: 700 1rem Arial, sans-serif;
+      transition: 0.2s ease;
+    }
+
+    input[type='number']:focus {
+      border-color: var(--gold-deep);
+      box-shadow: 0 0 0 3px rgba(246,198,91,0.28);
+    }
+
+    button {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      border: 0;
+      border-radius: 13px;
+      cursor: pointer;
+      font: 700 0.94rem Arial, sans-serif;
+      transition: transform 0.22s cubic-bezier(.2,.8,.2,1), box-shadow 0.22s ease, filter 0.22s ease;
+    }
+
+    button::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      top: -80%;
+      left: -35%;
+      width: 38%;
+      height: 260%;
+      transform: rotate(24deg) translateX(-180%);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.48), transparent);
+      transition: transform 0.6s ease;
+    }
+
+    button:hover:not(:disabled)::before { transform: rotate(24deg) translateX(520%); }
+    button:hover:not(:disabled) { box-shadow: 0 10px 24px rgba(79, 43, 27, 0.26); }
+    button:focus-visible { outline: 3px solid rgba(76,171,184,0.58); outline-offset: 3px; }
+
+    .ripple {
+      position: absolute;
+      z-index: -1;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      pointer-events: none;
+      background: rgba(255,255,255,0.62);
+      transform: translate(-50%, -50%) scale(0);
+      animation: rippleWave 0.65s ease-out forwards;
+    }
+
+    #spinBtn {
+      box-shadow: 0 7px 16px rgba(120, 58, 28, 0.3);
+    }
+
+    #spinBtn:hover:not(:disabled) {
+      transform: translateY(-4px) scale(1.015);
+      box-shadow: 0 14px 28px rgba(160, 77, 28, 0.38), 0 0 0 4px rgba(239,99,63,0.11);
+      filter: saturate(1.15) brightness(1.06);
+    }
+
+    #spinBtn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.97);
+      box-shadow: 0 4px 10px rgba(120, 58, 28, 0.26);
+    }
+
+    #initBtn:hover:not(:disabled) {
+      transform: translateY(-3px);
+      background: #805035;
+    }
+
+    button:not(#spinBtn):hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+    #initBtn {
+      width: 100%;
+      padding: 12px 16px;
+      color: #fff9e8;
+      background: #69402c;
+      box-shadow: 0 6px 14px rgba(73, 40, 24, 0.22);
+    }
+
+    .wheel-stage {
+      position: absolute;
+      z-index: 3;
+      /* Wheel vertical position: lower percentage moves the wheel upward. */
+      top: 65%;
+      left: 73%;
+      width: clamp(220px, 20vw, 300px);
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      animation: settleIn 0.9s 0.15s ease both;
+    }
+
+    .wheel-stage::before {
+      content: '';
+      position: absolute;
+      inset: -9%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,244,177,0.22), transparent 66%);
+      filter: blur(8px);
+    }
+
+    .wheel-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 10px;
+      border: 8px solid rgba(81, 43, 25, 0.85);
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f8d57b, #9b512d 48%, #f2b85a);
+      box-shadow: inset 0 0 0 3px rgba(255,236,161,0.8), 0 10px 20px rgba(54,30,18,0.38);
+      pointer-events: auto;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(35, 26, 18, 0.82);
+    }
+
+    .pointer {
+      position: absolute;
+      z-index: 3;
+      top: -17px;
+      left: 50%;
+      width: 28px;
+      height: 32px;
+      transform: translateX(-50%);
+      clip-path: polygon(50% 100%, 0 0, 100% 0);
+      background: linear-gradient(90deg, #f8d375, #8b4829);
+      filter: drop-shadow(0 3px 2px rgba(48, 24, 15, 0.5));
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #spinBtn {
+      padding: 14px 18px;
+      color: #fff8e6;
+      background: linear-gradient(135deg, #c87432, #8f4027);
+      box-shadow: 0 7px 16px rgba(120, 58, 28, 0.3);
+    }
+
+    .result-box {
+      min-width: 76px;
+      padding: 8px 10px;
+      border-radius: 13px;
+      text-align: center;
+      background: rgba(255,255,255,0.56);
+    }
+
+    #currentNumber { display: block; color: #8f4027; font: 700 1.6rem/1 Arial, sans-serif; }
+    #currentNumber.is-winner {
+      color: #ef633f;
+      animation: winnerPop 0.78s cubic-bezier(.17,.89,.32,1.28) both;
+    }
+    .result-box.is-winner {
+      background: rgba(255,244,192,0.92);
+      box-shadow: 0 0 0 3px rgba(244,174,74,0.22), 0 8px 22px rgba(167,91,34,0.25);
+    }
+    .result-label { color: #79553e; font: 700 0.58rem Arial, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
+
+    .win-flash {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 74% 65%, rgba(255,239,166,0.38), transparent 24%);
+    }
+    .win-flash.active { animation: winFlash 0.9s ease-out both; }
+
+    .confetti-layer {
+      position: fixed;
+      z-index: 6;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .confetti {
+      position: absolute;
+      top: 60%;
+      width: 8px;
+      height: 14px;
+      border-radius: 2px;
+      opacity: 0;
+      animation: confettiFall 1.4s cubic-bezier(.2,.7,.3,1) forwards;
+    }
+
+    #statusMessage {
+      min-height: 20px;
+      margin: 14px 0 0;
+      color: #55737c;
+      font: 0.72rem/1.35 Arial, sans-serif;
+    }
+
+    .history-section {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(100, 60, 35, 0.2);
+    }
+
+    .history-title {
+      margin-bottom: 10px;
+      color: #69402c;
+      font: 700 0.76rem Arial, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .history-list { display: flex; flex-wrap: wrap; gap: 7px; max-height: 105px; overflow-y: auto; }
+
+    .history-item {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      border: 2px solid rgba(255,239,174,0.65);
+      border-radius: 50%;
+      color: #fff7e7;
+      background: #4b7a57;
+      box-shadow: 0 3px 7px rgba(50, 30, 20, 0.2);
+      font: 700 0.76rem Arial, sans-serif;
+      animation: popIn 0.3s ease-out;
+    }
+
+    @keyframes popIn { 0% { transform: scale(0); } 90% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    @keyframes rippleWave { to { transform: translate(-50%, -50%) scale(24); opacity: 0; } }
+    @keyframes winnerPop { 0% { transform: scale(.65) rotate(-7deg); } 55% { transform: scale(1.24) rotate(3deg); } 100% { transform: scale(1) rotate(0); } }
+    @keyframes winFlash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes confettiFall { 0% { opacity: 1; transform: translate3d(0,0,0) rotate(0); } 100% { opacity: 0; transform: translate3d(var(--drift), var(--fall), 0) rotate(620deg); } }
+    @keyframes riseIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes settleIn { from { opacity: 0; transform: translate(-50%, -46%) scale(0.92); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+    /* Wide rectangular screens such as 1911x1020: preserve the full-width artwork and align the wheel with the bowl water. */
+    @media (min-aspect-ratio: 1.7/1) {
+      .wheel-stage {
+        /* Wide desktop wheel position. */
+        top: 58%;
+        left: 59%;
+        width: clamp(235px, 17vw, 345px);
+      }
+      .control-card {
+        left: 2.5vw;
+        bottom: 3.5vh;
+        width: min(340px, 22vw);
+      }
+    }
+
+    /* Portrait and tablet layouts such as 972x1022: keep the bowl visible on the right side of the crop. */
+    @media (max-aspect-ratio: 1.1/1) and (min-width: 461px) {
+      body { background-position: 68% center; }
+      .wheel-stage {
+        /* Portrait/tablet wheel position. */
+        top: 69%;
+        left: 73%;
+        width: clamp(190px, 27vw, 275px);
+      }
+      .control-card {
+        left: 3vw;
+        bottom: 3vh;
+        width: min(410px, 40vw);
+      }
+    }
+
+    @media (max-width: 700px) {
+      body { background-position: 64% center; }
+      .app-shell { padding: 14px; }
+      .control-card {
+        left: 14px;
+        right: 14px;
+        bottom: 14px;
+        width: auto;
+        max-width: 250px;
+        padding: 14px;
+      }
+      .control-card h1 { font-size: 1.35rem; }
+      .subtitle { margin-bottom: 10px; font-size: 0.72rem; }
+      body { background-position: 70% center; }
+      .wheel-stage { top: 65%; left: 79.5%; width: clamp(155px, 41vw, 205px); }
+    }
+
+    @media (max-width: 460px) {
+      body { background-position: 70% center; }
+      .wheel-stage { top: 65%; left: 80.5%; width: 170px; }
+      .control-card { max-width: 220px; padding: 12px; }
+      .control-card h1 { font-size: 1.18rem; }
+      .subtitle { display: none; }
+      .setup-section { gap: 7px; }
+      input[type='number'] { padding: 8px 9px; }
+      .action-row { grid-template-columns: 1fr; gap: 7px; }
+      .result-box { display: flex; align-items: center; justify-content: space-between; padding: 6px 9px; }
+      #currentNumber { font-size: 1.25rem; }
+      .history-section { display: none; }
+      .subtitle { font-size: 0.76rem; }
+      .history-section { margin-top: 13px; padding-top: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <section class="control-card" aria-label="Roulette controls">
+      <div class="control-heading">
+        <span>抽取設定</span>
+        <strong>FISH TANK MODE</strong>
+        <span class="fish-badge">◈</span>
+      </div>
+
+      <div class="theme-picker" aria-label="貓咪與魚缸主題">
+        <span class="theme-picker-label">貓咪與魚缸主題</span>
+        <div class="theme-options" role="group" aria-label="選擇主題">
+          <button class="theme-option active" data-theme-choice="gray-garden" type="button">花園灰褐貓</button>
+          <button class="theme-option" data-theme-choice="gray-night" type="button">月夜魚缸</button>
+          <button class="theme-option" data-theme-choice="gray-greenhouse" type="button">溫室灰褐貓</button>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <div class="input-group">
+          <label for="minInput">最小</label>
+          <input type="number" id="minInput" value="1" min="1" />
+        </div>
+        <div class="input-group">
+          <label for="maxInput">最大</label>
+          <input type="number" id="maxInput" value="100" min="1" />
+        </div>
+      </div>
+
+      <button id="initBtn" onclick="initBingo()">重設</button>
+
+      <div class="action-row" style="margin-top: 12px;">
+        <button id="spinBtn" onclick="spinWheel()">開始抽取</button>
+        <div class="result-box" id="resultBox">
+          <span class="result-label">幸運號碼</span>
+          <span id="currentNumber">-</span>
+        </div>
+      </div>
+
+      <p id="statusMessage">請點擊「開始抽取」開始抽號。</p>
+
+      <div class="history-section">
+        <div class="history-title">已抽號碼 · <span id="drawnCount">0</span></div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </section>
+
+    <div class="win-flash" id="winFlash" aria-live="polite"></div>
+    <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+    <section class="wheel-stage" aria-label="Roulette wheel">
+      <div class="wheel-frame">
+        <div class="pointer"></div>
+        <canvas id="wheelCanvas" width="700" height="700"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    let minNum = 1, maxNum = 100, allNumbers = [], pool = [], drawnNumbers = [];
+    let currentAngle = 0, isSpinning = false;
+    const DRAW_STATE_KEY = 'bingoDrawState';
+    const colors = ['#234f3b', '#c84b34', '#e7b653', '#82402c', '#3e7659', '#b6372b'];
+    let audioCtx;
+
+    function getAudioContext() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+
+    function playTickSound() {
+      const audio = getAudioContext();
+      const osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(620, audio.currentTime);
+      gain.gain.setValueAtTime(0.035, audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.008, audio.currentTime + 0.035);
+      osc.connect(gain); gain.connect(audio.destination); osc.start(); osc.stop(audio.currentTime + 0.035);
+    }
+
+    function playWinSound() {
+      const audio = getAudioContext();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((frequency, index) => {
+        const osc = audio.createOscillator(), gain = audio.createGain();
+        const start = audio.currentTime + index * 0.09;
+        osc.type = index % 2 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.008, start + 0.26);
+        osc.connect(gain); gain.connect(audio.destination); osc.start(start); osc.stop(start + 0.28);
+      });
+    }
+
+    function showWinCelebration() {
+      const currentNumber = document.getElementById('currentNumber');
+      const resultBox = document.getElementById('resultBox');
+      const flash = document.getElementById('winFlash');
+      const layer = document.getElementById('confettiLayer');
+      currentNumber.classList.remove('is-winner');
+      resultBox.classList.remove('is-winner');
+      flash.classList.remove('active');
+      void flash.offsetWidth;
+      currentNumber.classList.add('is-winner');
+      resultBox.classList.add('is-winner');
+      flash.classList.add('active');
+      layer.innerHTML = '';
+      const colors = ['#ef633f', '#f6c65b', '#4cabb8', '#6f9f63', '#ffffff'];
+      for (let i = 0; i < 24; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti';
+        piece.style.left = `${58 + Math.random() * 32}%`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.setProperty('--drift', `${-160 + Math.random() * 320}px`);
+        piece.style.setProperty('--fall', `${100 + Math.random() * 240}px`);
+        piece.style.animationDelay = `${Math.random() * 0.18}s`;
+        layer.appendChild(piece);
+      }
+      setTimeout(() => { layer.innerHTML = ''; }, 1700);
+    }
+
+    function saveDrawState() {
+      try {
+        localStorage.setItem(DRAW_STATE_KEY, JSON.stringify({
+          minNum, maxNum, allNumbers, pool, drawnNumbers, currentAngle,
+          currentNumber: document.getElementById('currentNumber').textContent
+        }));
+      } catch (error) { /* storage may be unavailable */ }
+    }
+
+    function clearDrawState() {
+      try { localStorage.removeItem(DRAW_STATE_KEY); } catch (error) { /* storage may be unavailable */ }
+    }
+
+    function renderSavedHistory() {
+      const historyList = document.getElementById('historyList');
+      historyList.innerHTML = '';
+      [...drawnNumbers].reverse().forEach((number) => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.textContent = number;
+        historyList.appendChild(item);
+      });
+      document.getElementById('drawnCount').textContent = drawnNumbers.length;
+    }
+
+    function restoreDrawState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(DRAW_STATE_KEY) || 'null');
+        if (!saved || !Array.isArray(saved.allNumbers) || !Array.isArray(saved.pool) || !Array.isArray(saved.drawnNumbers)) return false;
+        minNum = Number(saved.minNum); maxNum = Number(saved.maxNum);
+        allNumbers = saved.allNumbers.map(Number); pool = saved.pool.map(Number); drawnNumbers = saved.drawnNumbers.map(Number);
+        currentAngle = Number(saved.currentAngle) || 0;
+        document.getElementById('minInput').value = minNum;
+        document.getElementById('maxInput').value = maxNum;
+        document.getElementById('currentNumber').textContent = saved.currentNumber || '-';
+        document.getElementById('statusMessage').textContent = drawnNumbers.length
+          ? `已恢復抽取紀錄 · 數字範圍 ${minNum}–${maxNum}`
+          : `準備完成 · 數字範圍 ${minNum}–${maxNum}`;
+        renderSavedHistory();
+        document.getElementById('spinBtn').disabled = pool.length === 0;
+        drawWheel();
+        return true;
+      } catch (error) {
+        clearDrawState();
+        return false;
+      }
+    }
+
+    function initBingo() {
+      if (isSpinning) return;
+      const minVal = parseInt(document.getElementById('minInput').value, 10);
+      const maxVal = parseInt(document.getElementById('maxInput').value, 10);
+      if (Number.isNaN(minVal) || Number.isNaN(maxVal) || minVal >= maxVal || minVal < 1) {
+        alert('請輸入有效範圍。最小值至少為 1，最大值必須大於最小值。');
+        return;
+      }
+      clearDrawState();
+      minNum = minVal; maxNum = maxVal;
+      allNumbers = []; pool = [];
+      for (let i = minNum; i <= maxNum; i++) { allNumbers.push(i); pool.push(i); }
+      drawnNumbers = [];
+      document.getElementById('historyList').innerHTML = '';
+      document.getElementById('drawnCount').textContent = '0';
+      document.getElementById('currentNumber').textContent = '-';
+      document.getElementById('currentNumber').classList.remove('is-winner');
+      document.getElementById('resultBox').classList.remove('is-winner');
+      document.getElementById('statusMessage').textContent = `準備完成 · 數字範圍 ${minNum}–${maxNum}`;
+      document.getElementById('spinBtn').disabled = false;
+      currentAngle = 0; drawWheel();
+    }
+
+    function drawWheel() {
+      const size = canvas.width, center = size / 2, radius = center - 8;
+      ctx.clearRect(0, 0, size, size);
+      const totalSegments = allNumbers.length, arc = (2 * Math.PI) / totalSegments;
+      ctx.save(); ctx.translate(center, center); ctx.rotate(currentAngle - Math.PI / 2);
+      for (let i = 0; i < totalSegments; i++) {
+        const num = allNumbers[i], angle = i * arc, isDrawn = drawnNumbers.includes(num);
+        ctx.beginPath(); ctx.fillStyle = isDrawn ? '#766e62' : colors[i % colors.length];
+        ctx.moveTo(0, 0); ctx.arc(0, 0, radius, angle, angle + arc); ctx.lineTo(0, 0); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,242,192,0.8)'; ctx.lineWidth = totalSegments > 50 ? 0.8 : 1.6; ctx.stroke();
+        if (totalSegments <= 40) {
+          ctx.save(); ctx.fillStyle = isDrawn ? '#d8d0bf' : '#fff5d6';
+          const fontSize = totalSegments > 20 ? 17 : 22;
+          ctx.font = `700 ${fontSize}px Arial`; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+          ctx.rotate(angle + arc / 2); ctx.fillText(num, radius - 10, 0); ctx.restore();
+        }
+      }
+      ctx.beginPath(); ctx.fillStyle = '#f9d987'; ctx.arc(0, 0, 27, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = '#60341f'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.beginPath(); ctx.fillStyle = '#fff0b8'; ctx.arc(0, 0, 10, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+    }
+
+    function spinWheel() {
+      if (isSpinning) return;
+      if (pool.length === 0) { alert('所有號碼都已抽完，請重設輪盤。'); return; }
+      const audio = getAudioContext(); if (audio.state === 'suspended') audio.resume();
+      isSpinning = true; document.getElementById('spinBtn').disabled = true;
+      document.getElementById('statusMessage').textContent = '魚缸正在抽取中…';
+      const winningIndexInPool = Math.floor(Math.random() * pool.length), resultNumber = pool[winningIndexInPool];
+      const wheelIndex = allNumbers.indexOf(resultNumber), spinDuration = 3500;
+      let startTime = null, startAngle = currentAngle % (Math.PI * 2);
+      const segmentArc = (2 * Math.PI) / allNumbers.length;
+      const targetAngle = (2 * Math.PI) - (wheelIndex * segmentArc + segmentArc / 2);
+      const totalRotationGoal = startAngle + (Math.PI * 2 * 7) + targetAngle;
+      let lastTickSegment = 0;
+
+      function animateSpin(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const progress = Math.min(1, (timestamp - startTime) / spinDuration);
+        const easeOutProgress = 1 - Math.pow(1 - progress, 4);
+        currentAngle = startAngle + easeOutProgress * (totalRotationGoal - startAngle);
+        const currentTickSegment = Math.floor(currentAngle / segmentArc);
+        if (currentTickSegment !== lastTickSegment) { playTickSound(); lastTickSegment = currentTickSegment; }
+        drawWheel();
+        if (progress < 1) requestAnimationFrame(animateSpin); else finalizeResult(resultNumber, winningIndexInPool);
+      }
+      requestAnimationFrame(animateSpin);
+    }
+
+    function finalizeResult(result, indexInPool) {
+      isSpinning = false; document.getElementById('spinBtn').disabled = false; playWinSound();
+      document.getElementById('currentNumber').textContent = result;
+      document.getElementById('statusMessage').textContent = '恭喜 · 已抽出幸運號碼！';
+      showWinCelebration();
+      pool.splice(indexInPool, 1); drawnNumbers.push(result);
+      document.getElementById('drawnCount').textContent = drawnNumbers.length;
+      const newItem = document.createElement('div'); newItem.className = 'history-item'; newItem.textContent = result;
+      document.getElementById('historyList').prepend(newItem);
+      if (pool.length === 0) { document.getElementById('statusMessage').textContent = '遊戲結束 · 所有號碼都已抽出。'; document.getElementById('spinBtn').disabled = true; }
+      saveDrawState();
+      drawWheel();
+    }
+
+    function applyTheme(themeName) {
+      const validThemes = ['gray-garden', 'gray-night', 'gray-greenhouse'];
+      const theme = validThemes.includes(themeName) ? themeName : 'gray-garden';
+      document.body.dataset.theme = theme;
+      document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+        const isActive = button.dataset.themeChoice === theme;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
+      });
+      try { localStorage.setItem('bingoTheme', theme); } catch (error) { /* storage may be unavailable */ }
+    }
+
+    function bindThemePicker() {
+      document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+        button.addEventListener('click', () => applyTheme(button.dataset.themeChoice));
+      });
+      let savedTheme = 'gray-garden';
+      try { savedTheme = localStorage.getItem('bingoTheme') || savedTheme; } catch (error) { /* storage may be unavailable */ }
+      applyTheme(savedTheme);
+    }
+
+    function bindButtonEffects() {
+      document.querySelectorAll('button').forEach((button) => {
+        button.addEventListener('pointerdown', (event) => {
+          if (button.disabled) return;
+          const rect = button.getBoundingClientRect();
+          const ripple = document.createElement('span');
+          ripple.className = 'ripple';
+          ripple.style.left = `${event.clientX - rect.left}px`;
+          ripple.style.top = `${event.clientY - rect.top}px`;
+          button.querySelectorAll('.ripple').forEach((oldRipple) => oldRipple.remove());
+          button.appendChild(ripple);
+          ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+        });
+      });
+    }
+
+    bindThemePicker();
+    bindButtonEffects();
+    if (!restoreDrawState()) initBingo();
+  </script>
+</body>
+</html>
+
